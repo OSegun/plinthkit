@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from plinthkit.core.constants import MAX_NAME_LENGTH
+from plinthkit.core.modules import ALL_MODULES
 from plinthkit.generator.engine import ProjectGenerator
 from plinthkit.utils.naming import normalize_project_name
 
@@ -265,16 +266,76 @@ def test_workflows_reference_existing_reusable_workflows(generated_project: Path
     assert f"python -m {PACKAGE} health" in json.dumps(ci["jobs"]["docker"])
 
 
+# Paths that exist only when a module is selected, relative to the project root.
+MODULE_PATHS = {
+    "data-engineering": ["src/{pkg}/data_engineering/quality/checks.py", "sql/README.md"],
+    "data-science": ["src/{pkg}/data_science/statistics/descriptive.py"],
+    "mlops": ["src/{pkg}/mlops/drift_detection/psi.py"],
+    "streaming": ["src/{pkg}/streaming/schemas/event.py"],
+    "genai": ["src/{pkg}/ai/llm/providers/base.py", "prompts/system/assistant.md"],
+    "rag": ["src/{pkg}/ai/rag/chunking/text_chunker.py", "knowledge_base/README.md"],
+    "agentic": ["src/{pkg}/ai/agents/tools/registry.py"],
+}
+# What each selection implies: RAG and agentic projects also get the AI core.
+IMPLIED = {"rag": {"genai"}, "agentic": {"genai"}}
+
+
+@pytest.mark.parametrize(
+    "selection",
+    [(key,) for key in MODULE_PATHS] + [("rag", "agentic"), ("data-engineering", "mlops")],
+    ids=lambda s: "+".join(s),
+)
+def test_selected_modules_only(tmp_path: Path, selection: tuple[str, ...]) -> None:
+    names = normalize_project_name("selected-app")
+    project = ProjectGenerator().generate(names, tmp_path, modules=selection).target
+    expected = set(selection).union(*(IMPLIED.get(key, set()) for key in selection))
+
+    for key, paths in MODULE_PATHS.items():
+        for relative in paths:
+            path = project / relative.format(pkg=names.package_name)
+            assert path.is_file() == (key in expected), f"{key}: {relative}"
+
+    # The foundation is always present.
+    for relative in ("Dockerfile", "configs/base.yaml", "src/selected_app/main.py"):
+        assert (project / relative).is_file()
+
+    uses_ai = bool(expected & {"genai", "rag", "agentic"})
+    dockerfile = (project / "Dockerfile").read_text(encoding="utf-8")
+    assert ("COPY --chown=app:app prompts ./prompts" in dockerfile) == uses_ai
+    extras = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "optional-dependencies"
+    ]
+    assert ("ai" in extras) == uses_ai
+    assert ("streaming" in extras) == ("streaming" in expected)
+    assert "api" in extras
+    readme = (project / "README.md").read_text(encoding="utf-8")
+    assert f"Modules included: `{'`, `'.join(names_in_order(selection))}`." in readme
+
+
+def names_in_order(selection: tuple[str, ...]) -> list[str]:
+    """Selected keys in the canonical order used by plinthkit."""
+    return [key for key in ALL_MODULES if key in selection]
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-def test_generated_project_passes_its_own_checks(tmp_path: Path) -> None:
-    """Install a generated project and run its tests, linter and formatter check.
-
-    Uses the longest allowed name to prove formatting holds for long package names.
-    """
-    long_name = "enterprise-knowledge-retrieval-augmented-platform"[:MAX_NAME_LENGTH]
-    names = normalize_project_name(long_name)
-    project = ProjectGenerator().generate(names, tmp_path).target
+@pytest.mark.parametrize(
+    ("raw_name", "selection"),
+    [
+        # The longest allowed name proves formatting holds for long package names.
+        ("enterprise-knowledge-retrieval-augmented-platform", ()),
+        ("pipeline-only", ("data-engineering",)),
+        ("model-ops", ("mlops",)),
+        ("assistant", ("rag", "agentic")),
+    ],
+    ids=["all-modules", "data-engineering", "mlops", "rag+agentic"],
+)
+def test_generated_project_passes_its_own_checks(
+    tmp_path: Path, raw_name: str, selection: tuple[str, ...]
+) -> None:
+    """Install a generated project and run its tests, linter and formatter check."""
+    names = normalize_project_name(raw_name[:MAX_NAME_LENGTH])
+    project = ProjectGenerator().generate(names, tmp_path, modules=selection).target
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

@@ -18,6 +18,7 @@ src/plinthkit/templates/<group>/
 ```yaml
 label: Creating MLOps modules   # progress line shown by the CLI
 order: 50                       # groups run in ascending order
+modules: [mlops]                # optional: project types that switch this group on
 directories:                    # optional: empty folders, kept with .gitkeep
   - models/artifacts
 packages:                       # optional: Python packages under src/<package>/
@@ -30,7 +31,36 @@ packages:                       # optional: Python packages under src/<package>/
 * Each entry in `packages` gets an `__init__.py` whose docstring is the
   description, unless the group's `files/` already provides one. Every parent
   package must be listed too; validation reports a missing `__init__.py`.
-* Unknown keys, absolute paths, `..` and backslashes are rejected.
+* `modules` ties the group to project types selected with `--type`. A group
+  without `modules` is part of every project. A group with
+  `modules: [genai, rag, agentic]` is generated when any of those is selected,
+  which is how RAG and agentic projects share the AI core group. Without
+  `--type`, every group is generated. Valid keys are defined in
+  `src/plinthkit/core/modules.py`.
+* Unknown keys, unknown modules, absolute paths, `..` and backslashes are
+  rejected.
+
+### Groups and the types that select them
+
+| Group | `modules` |
+|---|---|
+| `base`, `configuration`, `application`, `tests`, `deployment`, `documentation` | none (always) |
+| `data_engineering` | `data-engineering` |
+| `data_science` | `data-science` |
+| `mlops` | `mlops` |
+| `ai_engineering` (AI core) | `genai`, `rag`, `agentic` |
+| `rag` | `rag` |
+| `agents` | `agentic` |
+| `streaming` | `streaming` |
+
+### Adding a project type
+
+1. Add the key and label to `MODULES` in `src/plinthkit/core/modules.py`
+   (and an alias in `_ALIASES` if useful).
+2. Create a template group whose manifest lists `modules: [<new-key>]`.
+3. Make shared templates (README, `pyproject.toml` extras) mention it with
+   `{% if "<new-key>" in modules %}` where needed.
+4. Add the key to the tests in `tests/integration/test_generated_project.py`.
 
 ### files/
 
@@ -45,7 +75,19 @@ Paths under `files/` become paths in the project, with three rules:
 
 Use a plain (non-`.j2`) file whenever no variables are needed. This avoids
 clashes with files that use `{{ }}` themselves, such as GitHub Actions
-workflows. Inside a `.j2` file, wrap such syntax in `{% raw %}...{% endraw %}`.
+workflows. Inside a `.j2` file, write such syntax as a string expression,
+for example `{{ "${{ github.ref }}" }}`, or wrap it in
+`{% raw %}...{% endraw %}` in the middle of a line.
+
+Jinja2 runs with `trim_blocks` and `lstrip_blocks`: a line holding only a
+block tag such as `{% if uses_ai %}` disappears from the output, including its
+newline. Put conditional lines between tags on their own lines:
+
+```text
+{% if "streaming" in modules %}
+streaming = ["confluent-kafka>=2.4"]
+{% endif %}
+```
 
 ## Template variables
 
@@ -59,6 +101,9 @@ workflows. Inside a `.j2` file, wrap such syntax in `{% raw %}...{% endraw %}`.
 | `min_python` | `3.11` | Lowest supported Python |
 | `docker_python` | `3.12` | Python version in the container image |
 | `env_prefix` | `APP_` | Prefix for environment variables |
+| `modules` | `("rag", "agentic")` | Selected project types; every type when `--type` is not used |
+| `uses_ai` | `True` | `genai`, `rag` or `agentic` is selected |
+| `uses_data` | `False` | `data-engineering` or `data-science` is selected |
 
 An undefined variable is an error (Jinja2 `StrictUndefined`), so a typo fails
 generation instead of producing an empty value. Variables are defined in

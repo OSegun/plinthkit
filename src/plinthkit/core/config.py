@@ -11,7 +11,7 @@ Two kinds of configuration are validated with Pydantic:
 from pathlib import PurePosixPath
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from plinthkit.core.constants import (
     GENERATED_DOCKER_PYTHON,
@@ -19,6 +19,7 @@ from plinthkit.core.constants import (
     GENERATED_MIN_PYTHON,
     GENERATED_VERSION,
 )
+from plinthkit.core.modules import AI_MODULES, ALL_MODULES, MODULES
 
 RelativePath = Annotated[str, Field(min_length=1)]
 
@@ -44,6 +45,8 @@ class TemplateGroupManifest(BaseModel):
         packages: Python sub-packages of ``src/<package>/`` mapped to a one-line
             description. Each receives an ``__init__.py`` whose docstring is the
             description, unless the group's files already provide one.
+        modules: Project types that switch this group on. Empty means the
+            group is part of every project.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -52,6 +55,19 @@ class TemplateGroupManifest(BaseModel):
     order: int = Field(ge=0)
     directories: tuple[RelativePath, ...] = ()
     packages: dict[RelativePath, str] = Field(default_factory=dict)
+    modules: tuple[str, ...] = ()
+
+    @field_validator("modules")
+    @classmethod
+    def _validate_modules(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        unknown = [key for key in value if key not in MODULES]
+        if unknown:
+            raise ValueError(f"unknown modules {unknown}; known: {list(MODULES)}")
+        return value
+
+    def applies_to(self, selected: tuple[str, ...]) -> bool:
+        """Return True if the group is generated for the selected modules."""
+        return not self.modules or any(key in selected for key in self.modules)
 
     @field_validator("directories")
     @classmethod
@@ -84,7 +100,20 @@ class TemplateContext(BaseModel):
     package_name: str
     display_name: str
     year: int
+    modules: tuple[str, ...] = ALL_MODULES
     version: str = GENERATED_VERSION
     min_python: str = GENERATED_MIN_PYTHON
     docker_python: str = GENERATED_DOCKER_PYTHON
     env_prefix: str = GENERATED_ENV_PREFIX
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def uses_ai(self) -> bool:
+        """True when any module needs the AI engineering core (prompts, LLM access)."""
+        return any(key in AI_MODULES for key in self.modules)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def uses_data(self) -> bool:
+        """True when data engineering or data science is selected."""
+        return "data-engineering" in self.modules or "data-science" in self.modules

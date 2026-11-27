@@ -10,5 +10,10 @@ Kubernetes) collect both streams.
   aggregator such as Loki, Elasticsearch or a cloud logging service.
 
 Configuration lives in `configs/logging.yaml` and the `log_level` and
+{% if uses_ai %}
 `log_format` settings. Do not log secrets or personal data; use
 `ai.guardrails.pii.redact_pii` on free text before logging it.
+{% else %}
+`log_format` settings. Do not log secrets or personal data; mask or drop
+them before they reach a log call.
+{% endif %}

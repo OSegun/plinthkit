@@ -41,13 +41,61 @@ def test_shows_every_progress_step(tmp_path: Path) -> None:
         "Creating data engineering modules",
         "Creating data science modules",
         "Creating MLOps modules",
-        "Creating AI engineering modules",
+        "Creating AI engineering core modules",
+        "Creating RAG modules",
+        "Creating agentic AI modules",
         "Creating streaming modules",
         "Creating Docker, CI/CD and deployment templates",
         "Creating documentation",
         "Validating generated files",
     ):
         assert label in result.output
+    assert "Modules: all (default)" in result.output
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["demo-project", "--type", "rag", "--type", "agentic"],
+        ["demo-project", "-t", "rag,agentic"],
+        ["demo-project", "-t", "agentic", "-t", "RAG"],
+    ],
+)
+def test_type_flag_limits_the_modules(tmp_path: Path, args: list[str]) -> None:
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "Modules: Retrieval-augmented generation (RAG), Agentic AI" in result.output
+    assert "Creating RAG modules" in result.output
+    assert "Creating agentic AI modules" in result.output
+    assert "Creating MLOps modules" not in result.output
+    package = tmp_path / "demo-project" / "src" / "demo_project"
+    assert (package / "ai" / "rag").is_dir()
+    assert (package / "ai" / "agents").is_dir()
+    assert not (package / "mlops").exists()
+    assert not (package / "data_engineering").exists()
+
+
+def test_type_flag_works_with_the_prompt(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["--type", "mlops"], input="ml-platform\n")
+    assert result.exit_code == 0, result.output
+    assert result.output.count(PROMPT_TEXT) == 1
+    assert (tmp_path / "ml-platform" / "src" / "ml_platform" / "mlops").is_dir()
+
+
+def test_unknown_type_fails_before_asking_for_a_name(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["--type", "blockchain"], input="never-used\n")
+    assert result.exit_code == 1
+    assert "Unknown project type: 'blockchain'" in result.output
+    assert PROMPT_TEXT not in result.output
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_help_lists_the_project_types() -> None:
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "--type" in result.output
+    for key in ("data-engineering", "mlops", "rag", "agentic"):
+        assert key in result.output
 
 
 def test_name_argument_skips_the_prompt(tmp_path: Path) -> None:

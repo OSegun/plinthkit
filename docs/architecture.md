@@ -18,14 +18,15 @@ src/plinthkit/
 ├── main.py                 entry point: `plinthkit = "plinthkit.main:app"`
 ├── __main__.py             `python -m plinthkit`
 ├── cli/
-│   ├── app.py              Typer app: optional NAME argument, --version
-│   ├── commands.py         create workflow: banner -> name -> generate -> summary
+│   ├── app.py              Typer app: optional NAME argument, --type, --version
+│   ├── commands.py         create workflow: banner -> types -> name -> generate -> summary
 │   └── prompts.py          the single prompt, with up to 3 attempts
 ├── core/
 │   ├── config.py           Pydantic models: TemplateGroupManifest, TemplateContext
 │   ├── constants.py        every fixed value (name rules, template layout, defaults)
 │   ├── exceptions.py       PlinthkitError and its subclasses
-│   └── logger.py           diagnostic logging (PLINTHKIT_LOG_LEVEL)
+│   ├── logger.py           diagnostic logging (PLINTHKIT_LOG_LEVEL)
+│   └── modules.py          project types for --type: keys, labels, aliases, parsing
 ├── generator/
 │   ├── engine.py           loads groups, renders into staging, validates, promotes
 │   ├── renderer.py         Jinja2 with StrictUndefined; LF line endings
@@ -45,30 +46,37 @@ that the CLI supplies, so the engine can be used from tests or other tools.
 
 ## Generation sequence
 
-1. **Validate the name** (`utils.naming`). Rejected names raise
+1. **Parse `--type` values** (`core.modules.parse_modules`). Unknown types
+   raise `InvalidModuleError` before the name is asked for. No types means
+   every module.
+2. **Validate the name** (`utils.naming`). Rejected names raise
    `InvalidProjectNameError` with a reason.
-2. **Check the target** does not exist (`validator.ensure_target_available`).
-3. **Load and validate template groups** (`engine.load_template_groups`):
-   each `manifest.yaml` is parsed into a `TemplateGroupManifest`.
-4. **Create a staging directory** next to the target:
+3. **Check the target** does not exist (`validator.ensure_target_available`).
+4. **Load and validate template groups** (`engine.load_template_groups`):
+   each `manifest.yaml` is parsed into a `TemplateGroupManifest`. Every group
+   is validated, then only groups whose `modules` match the selection (or that
+   have no `modules`) are kept. The selection is passed to templates as
+   `modules`, `uses_ai` and `uses_data`.
+5. **Create a staging directory** next to the target:
    `.<name>-XXXX.plinthkit-tmp`.
-5. **Render each group in order** into staging. For each file, the output
+6. **Render each group in order** into staging. For each file, the output
    path is computed (`utils.paths.output_path_for`), checked for collisions
    with other groups, rendered or copied, and written. Then `.gitkeep` files
    are written for empty directories, and `__init__.py` files for declared
    packages.
-6. **Validate the output** (`validator.validate_output`): Python compiles,
+7. **Validate the output** (`validator.validate_output`): Python compiles,
    YAML, TOML and JSON parse, every module's package has an `__init__.py`,
    and every relative import resolves.
-7. **Promote**: rename staging to the target name (one operation on one file
+8. **Promote**: rename staging to the target name (one operation on one file
    system), after checking again that the target does not exist.
-8. On **any** failure, including Ctrl+C, the staging directory is deleted.
+9. On **any** failure, including Ctrl+C, the staging directory is deleted.
 
 ## Error handling
 
 | Exception | Raised when | CLI exit code |
 |---|---|---|
 | `InvalidProjectNameError` | The name breaks a naming rule | 1 |
+| `InvalidModuleError` | A `--type` value is not a known project type | 1 |
 | `TargetExistsError` | The target directory exists | 1 |
 | `TemplateError` | A manifest is invalid, a template fails to render, two groups produce one file | 1 |
 | `GenerationError` | Writing fails (permissions, disk) | 1 |

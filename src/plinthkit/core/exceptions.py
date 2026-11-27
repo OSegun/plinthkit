@@ -14,6 +14,10 @@ class InvalidProjectNameError(PlinthkitError):
     """The project name cannot be turned into a safe directory and package name."""
 
 
+class InvalidModuleError(PlinthkitError):
+    """A ``--type`` value is not a known project type."""
+
+
 class TargetExistsError(PlinthkitError):
     """The destination directory already exists and must not be overwritten."""
 

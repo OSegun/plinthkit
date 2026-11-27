@@ -9,7 +9,11 @@ OpenTelemetry (a vendor-neutral standard):
 
 1. Add `opentelemetry-sdk` and an exporter for the chosen backend.
 2. Initialise the tracer at start-up in `main.py`.
+{% if uses_ai %}
 3. Wrap LLM calls and pipeline steps in spans; record model name, token
    counts and latency in `ai.observability`.
+{% else %}
+3. Wrap pipeline steps, external calls and database queries in spans.
+{% endif %}
 
 Record the choice of backend as an ADR in `docs/decisions/`.

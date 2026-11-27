@@ -1,7 +1,9 @@
 # {{ display_name }}
 
-A data, machine learning and AI project with a layered Python package,
-layered configuration, tests, containers, CI and deployment templates.
+A project with a layered Python package, layered configuration, tests,
+containers, CI and deployment templates.
+
+Modules included: `{{ modules | join("`, `") }}`.
 
 ## Requirements
 
@@ -31,17 +33,38 @@ configs/          layered YAML settings (base, per environment, logging, model)
 data/             raw -> external -> interim -> processed -> curated (contents not committed)
 models/           trained artefacts, checkpoints and metadata (contents not committed)
 pipelines/        pipeline and orchestrator definitions that call into src/
+{% if uses_ai %}
 prompts/          system, user and templated prompts
-knowledge_base/   documents for retrieval-augmented generation (RAG)
 evaluations/      evaluation datasets, benchmarks and reports
+{% endif %}
+{% if "rag" in modules %}
+knowledge_base/   documents for retrieval-augmented generation (RAG)
+{% endif %}
+{% if "data-engineering" in modules %}
 sql/              DDL, DML, transformations and analytics queries
+{% endif %}
 src/{{ package_name }}/
   core/           settings, logging, exceptions, constants
   domain/         entities, interfaces (ports), schemas, domain services
   application/    services, use cases, orchestration
   infrastructure/ database, storage, cloud, messaging, external APIs
   interfaces/     HTTP API, CLI, message consumers
-  data_engineering/ data_science/ mlops/ ai/ streaming/
+{% if "data-engineering" in modules %}
+  data_engineering/ ingestion, transformation, extraction, loading, quality, validation
+{% endif %}
+{% if "data-science" in modules %}
+  data_science/   preprocessing, exploration, features, statistics, visualisation, reporting
+{% endif %}
+{% if "mlops" in modules %}
+  mlops/          training, evaluation, inference, registry, serving, monitoring, drift
+{% endif %}
+{% if uses_ai %}
+  ai/             llm, evaluation, guardrails, observability{% if "rag" in modules %}, rag{% endif %}{% if "agentic" in modules %}, agents{% endif %}
+
+{% endif %}
+{% if "streaming" in modules %}
+  streaming/      producers, consumers, processors, schemas, connectors
+{% endif %}
 tests/            unit, integration and end-to-end tests
 deployments/      Docker notes, Kubernetes, Terraform, CI/CD notes
 monitoring/       metrics (Prometheus), logging and tracing
@@ -68,10 +91,18 @@ The default install is small. Heavier libraries are optional extras:
 
 | Extra | Installs | Install with |
 |---|---|---|
+{% if uses_data %}
 | `data` | pandas, pyarrow, duckdb | `uv sync --extra data` |
+{% endif %}
+{% if "mlops" in modules or "data-science" in modules %}
 | `ml` | scikit-learn, mlflow | `uv sync --extra ml` |
+{% endif %}
+{% if uses_ai %}
 | `ai` | httpx, numpy | `uv sync --extra ai` |
+{% endif %}
+{% if "streaming" in modules %}
 | `streaming` | confluent-kafka | `uv sync --extra streaming` |
+{% endif %}
 | `api` | FastAPI, Uvicorn | `uv sync --extra api` |
 
 ## Testing and quality

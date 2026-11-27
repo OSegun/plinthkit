@@ -1,0 +1,70 @@
+"""Unit tests for agent tools and plan execution."""
+
+import pytest
+
+from {{ package_name }}.ai.agents.tools.registry import (
+    ToolRegistry,
+)
+from {{ package_name }}.ai.agents.workflows.step_runner import (
+    PlanStep,
+    run_plan,
+)
+
+
+@pytest.fixture
+def registry() -> ToolRegistry:
+    tools = ToolRegistry()
+
+    @tools.register()
+    def add(a: int, b: int) -> int:
+        """Add two numbers."""
+        return a + b
+
+    @tools.register(name="shout")
+    def upper(text: str) -> str:
+        """Upper-case some text."""
+        return text.upper()
+
+    return tools
+
+
+def test_tools_are_described_for_the_model(registry: ToolRegistry) -> None:
+    assert registry.describe() == [
+        {"name": "add", "description": "Add two numbers.", "parameters": ["a", "b"]},
+        {"name": "shout", "description": "Upper-case some text.", "parameters": ["text"]},
+    ]
+
+
+def test_registered_tool_is_called(registry: ToolRegistry) -> None:
+    assert registry.call("add", {"a": 2, "b": 3}) == 5
+
+
+def test_unknown_tool_and_bad_arguments_are_rejected(registry: ToolRegistry) -> None:
+    with pytest.raises(KeyError, match="Unknown tool"):
+        registry.call("delete_everything", {})
+    with pytest.raises(TypeError, match="Invalid arguments"):
+        registry.call("add", {"a": 1})
+
+
+def test_duplicate_tool_names_are_rejected(registry: ToolRegistry) -> None:
+    with pytest.raises(ValueError, match="already registered"):
+
+        @registry.register(name="add")
+        def other() -> None:
+            """Clash."""
+
+
+def test_plan_runs_in_order_and_stops_at_first_error(registry: ToolRegistry) -> None:
+    plan = [
+        PlanStep("add", {"a": 1, "b": 1}),
+        PlanStep("missing"),
+        PlanStep("shout", {"text": "never"}),
+    ]
+    trace = run_plan(registry, plan)
+    assert [r.ok for r in trace] == [True, False]
+    assert trace[0].output == 2
+
+
+def test_plan_respects_step_limit(registry: ToolRegistry) -> None:
+    plan = [PlanStep("add", {"a": i, "b": 0}) for i in range(5)]
+    assert len(run_plan(registry, plan, max_steps=3)) == 3

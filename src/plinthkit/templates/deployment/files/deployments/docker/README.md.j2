@@ -25,7 +25,7 @@ docker compose --profile monitoring up --build   # adds Prometheus on port 9090
    then the project, into `/app/.venv`. Dependencies are installed before the
    source code is copied, so code changes do not reinstall them.
 2. **Runtime stage** (`python:{{ docker_python }}-slim-bookworm`): copies only the
-   virtual environment, `configs/` and `prompts/`. It runs as user ID 10001,
+   virtual environment{% if uses_ai %}, `configs/` and `prompts/`{% else %} and `configs/`{% endif %}. It runs as user ID 10001,
    not root, and defaults to `{{ env_prefix }}ENVIRONMENT=production`.
 
 `.dockerignore` keeps `.env`, data, models, tests and documentation out of

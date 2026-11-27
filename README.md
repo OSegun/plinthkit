@@ -6,7 +6,8 @@ plinthkit generates a complete, standardised project for data engineering,
 data science, machine learning, MLOps and AI engineering (generative AI,
 retrieval-augmented generation (RAG) and agents), including streaming. It asks
 for one thing only, the project name, and applies tested conventions for
-everything else.
+everything else. An optional `--type` flag narrows the project to the modules
+you need, for example only RAG, or MLOps plus data engineering.
 
 A plinth is the solid base a column stands on. plinthkit lays that base so a
 project starts from working code, configuration, tests, containers, CI and
@@ -94,6 +95,7 @@ Enter your project name: Customer-Intelligence-Platform
 
 Project: customer-intelligence-platform
 Package: customer_intelligence_platform
+Modules: all (default)
 
 [✓] Creating project structure
 [✓] Creating configuration files
@@ -102,7 +104,9 @@ Package: customer_intelligence_platform
 [✓] Creating data engineering modules
 [✓] Creating data science modules
 [✓] Creating MLOps modules
-[✓] Creating AI engineering modules
+[✓] Creating AI engineering core modules
+[✓] Creating RAG modules
+[✓] Creating agentic AI modules
 [✓] Creating streaming modules
 [✓] Creating Docker, CI/CD and deployment templates
 [✓] Creating documentation
@@ -130,6 +134,35 @@ as an argument, which skips the prompt (useful in scripts):
 plinthkit customer-intelligence-platform
 plinthkit --version
 ```
+
+### Choosing project types (optional)
+
+Without `--type`, every module is generated. With `--type` (short form `-t`),
+only the selected modules are generated, on top of the foundation every project
+gets: configuration, the layered core package, tests, Docker, CI/CD,
+Kubernetes, Terraform, monitoring and documentation.
+
+```bash
+plinthkit churn-pipeline --type data-engineering
+plinthkit support-bot --type rag --type agentic      # several types: repeat the flag
+plinthkit support-bot -t rag,agentic                 # or separate them with commas
+plinthkit --type mlops                               # the flag also works with the prompt
+```
+
+| Type | Generates | Aliases |
+|---|---|---|
+| `data-engineering` | `data_engineering/` (ingestion, transformation, loading, quality, validation) and `sql/` | `de` |
+| `data-science` | `data_science/` (preprocessing, exploration, features, statistics, visualisation, reporting) | `ds` |
+| `mlops` | `mlops/` (training, evaluation, inference, registry, serving, monitoring, drift) | `ml` |
+| `streaming` | `streaming/` (producers, consumers, processors, schemas, connectors) | |
+| `genai` | `ai/` core: LLM providers, prompts, evaluation, guardrails, observability; `prompts/`, `evaluations/` | `llm` |
+| `rag` | the `ai/` core plus `ai/rag/` (chunking, embeddings, retrieval, reranking) and `knowledge_base/` | |
+| `agentic` | the `ai/` core plus `ai/agents/` (tools, workflows, memory, orchestration) | `agents` |
+
+Type names ignore case, and underscores or spaces work in place of hyphens
+(`Data_Engineering` works). An unknown type stops plinthkit before it asks for
+the name, and lists the valid choices. Shared files such as the README,
+`pyproject.toml` optional extras and the Dockerfile adapt to the selection.
 
 ### Project names
 
@@ -204,7 +237,7 @@ customer-intelligence-platform/
 src/plinthkit/
 ├── main.py            console-script entry point (plinthkit = plinthkit.main:app)
 ├── cli/               Typer app, the create workflow, the single prompt
-├── core/              constants, exceptions, logging, Pydantic models
+├── core/              constants, exceptions, logging, Pydantic models, project types
 ├── generator/         engine (orchestration), renderer (Jinja2), filesystem
 │                      (staging, atomic move, cleanup), validator (pre/post checks)
 ├── utils/             naming, template paths, console output

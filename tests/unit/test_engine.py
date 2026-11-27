@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from plinthkit.core.exceptions import GenerationError, TargetExistsError, TemplateError
+from plinthkit.core.exceptions import (
+    GenerationError,
+    InvalidModuleError,
+    TargetExistsError,
+    TemplateError,
+)
 from plinthkit.generator import engine, filesystem
 from plinthkit.generator.engine import (
     VALIDATION_LABEL,
@@ -182,6 +187,52 @@ def test_malformed_manifest_yaml_is_an_error(template_copy: Path) -> None:
 def test_empty_template_folder_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(TemplateError, match="No template groups"):
         load_template_groups(tmp_path)
+
+
+def _add_module_group(templates: Path) -> None:
+    group = templates / "gamma"
+    (group / "files" / "extras").mkdir(parents=True)
+    (group / "manifest.yaml").write_text("label: Gamma step\norder: 30\nmodules: [rag]\n")
+    (group / "files" / "extras" / "rag.txt").write_text("rag only\n")
+    # An always-generated file that reports what the templates were told.
+    (templates / "beta" / "files" / "modules.txt.j2").write_text(
+        "{{ modules | join(',') }} ai={{ uses_ai }}\n"
+    )
+
+
+def test_module_groups_are_included_by_default(
+    template_copy: Path, names: ProjectNames, tmp_path: Path
+) -> None:
+    _add_module_group(template_copy)
+    result = ProjectGenerator(template_copy).generate(names, tmp_path)
+    assert (result.target / "extras" / "rag.txt").is_file()
+    assert result.modules == engine.ALL_MODULES
+    assert "Gamma step" in result.group_labels
+
+
+def test_module_groups_follow_the_selection(
+    template_copy: Path, names: ProjectNames, tmp_path: Path
+) -> None:
+    _add_module_group(template_copy)
+    generator = ProjectGenerator(template_copy)
+
+    selected = generator.generate(names, tmp_path / "rag", modules=["rag"])
+    assert (selected.target / "extras" / "rag.txt").is_file()
+    assert (selected.target / "modules.txt").read_text() == "rag ai=True\n"
+
+    other = generator.generate(names, tmp_path / "mlops", modules=["mlops"])
+    assert not (other.target / "extras").exists()
+    assert (other.target / "modules.txt").read_text() == "mlops ai=False\n"
+    assert (other.target / "README.md").is_file()  # untagged groups are always generated
+    assert "Gamma step" not in other.group_labels
+
+
+def test_unknown_module_is_rejected_before_writing(
+    minimal_templates: Path, names: ProjectNames, tmp_path: Path
+) -> None:
+    with pytest.raises(InvalidModuleError):
+        ProjectGenerator(minimal_templates).generate(names, tmp_path, modules=["nope"])
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_year_follows_source_date_epoch(monkeypatch: pytest.MonkeyPatch) -> None:

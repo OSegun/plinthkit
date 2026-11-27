@@ -43,7 +43,9 @@ WORKDIR /app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --chown=app:app configs ./configs
+{% if uses_ai %}
 COPY --chown=app:app prompts ./prompts
+{% endif %}
 RUN mkdir -p data models && chown app:app data models
 
 USER 10001

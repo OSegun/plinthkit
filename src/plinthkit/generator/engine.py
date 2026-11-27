@@ -12,7 +12,7 @@ A template group is a folder containing:
 """
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -25,6 +25,7 @@ from plinthkit.core.config import TemplateContext, TemplateGroupManifest
 from plinthkit.core.constants import FILES_DIRNAME, MANIFEST_FILENAME, SOURCE_DATE_EPOCH_ENV_VAR
 from plinthkit.core.exceptions import GenerationError, PlinthkitError, TemplateError
 from plinthkit.core.logger import get_logger
+from plinthkit.core.modules import ALL_MODULES, parse_modules
 from plinthkit.generator import filesystem, validator
 from plinthkit.generator.renderer import TemplateRenderer
 from plinthkit.utils.naming import ProjectNames
@@ -66,6 +67,7 @@ class GenerationResult:
     target: Path
     files_created: int
     group_labels: tuple[str, ...]
+    modules: tuple[str, ...]
 
 
 def load_template_groups(root: Path) -> list[TemplateGroup]:
@@ -129,7 +131,11 @@ class ProjectGenerator:
         return self._groups
 
     def generate(
-        self, names: ProjectNames, parent: Path, step: StepFactory | None = None
+        self,
+        names: ProjectNames,
+        parent: Path,
+        step: StepFactory | None = None,
+        modules: Sequence[str] = (),
     ) -> GenerationResult:
         """Generate the project ``parent / names.directory_name``.
 
@@ -139,25 +145,31 @@ class ProjectGenerator:
                 created if missing.
             step: Optional factory returning a context manager per progress
                 step, used by the CLI to display progress.
+            modules: Project types to include (canonical keys from
+                ``core.modules``). Empty means every module.
 
         Returns:
             Details of the generated project.
 
         Raises:
+            InvalidModuleError: If ``modules`` contains an unknown key.
             TargetExistsError: If the project directory already exists.
             TemplateError: If templates are invalid.
             GenerationError: If files cannot be written or fail validation.
         """
         step_factory: StepFactory = step or (lambda _label: nullcontext())
+        selected = parse_modules(modules) or ALL_MODULES
         target = parent / names.directory_name
         validator.ensure_target_available(target)
 
-        groups = self.groups  # validate templates before touching the disk
+        # Validate every template before touching the disk, then keep the selected groups.
+        groups = [g for g in self.groups if g.manifest.applies_to(selected)]
         context = TemplateContext(
             project_name=names.directory_name,
             package_name=names.package_name,
             display_name=names.display_name,
             year=resolve_year(),
+            modules=selected,
         )
         renderer = TemplateRenderer(context)
 
@@ -185,6 +197,7 @@ class ProjectGenerator:
             target=target,
             files_created=files_created,
             group_labels=tuple(g.manifest.label for g in groups),
+            modules=selected,
         )
 
     def _render_all(

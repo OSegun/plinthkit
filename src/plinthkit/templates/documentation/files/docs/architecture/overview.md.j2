@@ -14,29 +14,65 @@ depend only on the layers below it in this list:
 5. **core** - settings, logging, exceptions and constants, used by every layer.
 
 Infrastructure implements the protocols declared in `domain/interfaces`. For
-example, `data_engineering.ingestion.batch.CsvSource` implements
+example, a class with a `read()` method that yields records satisfies
 `DataSource`, so code that reads records works the same with a CSV file
 today and a database tomorrow.
 
 ## Capability modules
 
+This project was generated with these modules: `{{ modules | join("`, `") }}`.
+
 | Package | Responsibility |
 |---|---|
+{% if "data-engineering" in modules %}
 | `data_engineering` | Ingestion, transformation (staging, intermediate, marts), loading, quality, validation |
+{% endif %}
+{% if "data-science" in modules %}
 | `data_science` | Preprocessing, exploration, features, statistics, visualisation, reporting |
+{% endif %}
+{% if "mlops" in modules %}
 | `mlops` | Training, evaluation, inference, feature store, registry, serving, monitoring, drift |
-| `ai` | LLM providers and prompts, RAG (chunking, embeddings, retrieval, reranking), agents, evaluation, guardrails, observability |
+{% endif %}
+{% if uses_ai %}
+| `ai` | LLM providers and prompts, evaluation, guardrails, observability |
+{% endif %}
+{% if "rag" in modules %}
+| `ai.rag` | Retrieval-augmented generation: ingestion, chunking, embeddings, retrieval, reranking |
+{% endif %}
+{% if "agentic" in modules %}
+| `ai.agents` | Agents: tools, workflows, memory, orchestration |
+{% endif %}
+{% if "streaming" in modules %}
 | `streaming` | Event schemas, producers, consumers, processors, connectors |
+{% endif %}
 
-Unused capability packages cost nothing and can be deleted.
+Unused capability packages cost nothing and can be deleted. Missing ones can
+be added by generating a project with the extra module and copying its package.
 
 ## Data flow
 
 ```
+{% if uses_data or "mlops" in modules %}
 sources -> data/raw -> data/interim -> data/processed -> data/curated
+{% endif %}
+{% if "mlops" in modules %}
                                                       |-> mlops training -> models/
+{% endif %}
+{% if "data-engineering" in modules %}
                                                       |-> analytics (sql/analytics)
+{% endif %}
+{% if "streaming" in modules %}
+producers -> broker -> consumers -> processors (windows, aggregates) -> sinks
+{% endif %}
+{% if "rag" in modules %}
 knowledge_base/documents -> chunking -> retrieval -> prompt -> LLM -> guardrails -> answer
+{% endif %}
+{% if "agentic" in modules %}
+goal -> plan (LLM) -> tool calls (registry, step limit) -> trace -> answer
+{% endif %}
+{% if modules == ("genai",) %}
+input -> guardrails -> prompt -> LLM -> guardrails -> answer
+{% endif %}
 ```
 
 ## Runtime

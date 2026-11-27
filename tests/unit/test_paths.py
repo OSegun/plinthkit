@@ -45,6 +45,8 @@ def test_bundled_templates_are_found_inside_the_package() -> None:
         "data_science",
         "mlops",
         "ai_engineering",
+        "rag",
+        "agents",
         "streaming",
         "deployment",
         "documentation",

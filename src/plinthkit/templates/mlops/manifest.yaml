@@ -1,6 +1,7 @@
 # MLOps: training, evaluation, serving, registry, monitoring and drift.
 label: Creating MLOps modules
 order: 50
+modules: [mlops]
 packages:
   mlops: MLOps - train, evaluate, register, serve and monitor models
   mlops/training: Model training and reproducibility

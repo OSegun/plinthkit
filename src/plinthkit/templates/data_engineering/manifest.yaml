@@ -1,6 +1,7 @@
 # Data engineering: ingestion, transformation, loading, quality and SQL.
 label: Creating data engineering modules
 order: 30
+modules: [data-engineering]
 packages:
   data_engineering: Data engineering - ingest, transform, load and check data
   data_engineering/ingestion: Ingestion from batch files, streams and source systems

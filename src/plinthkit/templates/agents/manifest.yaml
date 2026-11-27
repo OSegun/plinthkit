@@ -1,0 +1,11 @@
+# Agentic AI: tools, workflows, memory and orchestration. Builds on the AI
+# engineering core group.
+label: Creating agentic AI modules
+order: 64
+modules: [agentic]
+packages:
+  ai/agents: Agents that plan and call tools
+  ai/agents/tools: Tools that agents can call
+  ai/agents/workflows: Multi-step agent workflows
+  ai/agents/memory: Conversation and long-term agent memory
+  ai/agents/orchestration: Coordination of multiple agents

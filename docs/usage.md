@@ -15,6 +15,35 @@ To skip the prompt (for scripts or CI):
 plinthkit "Customer Intelligence Platform"
 ```
 
+## Choose project types (optional)
+
+By default every module is generated. `--type` (or `-t`) limits generation to
+the selected types. Repeat it or separate values with commas:
+
+```bash
+plinthkit support-bot --type rag --type agentic
+plinthkit support-bot -t rag,agentic
+plinthkit feature-pipeline -t data-engineering,mlops
+```
+
+| Type | Adds | Aliases |
+|---|---|---|
+| `data-engineering` | `src/<package>/data_engineering/`, `sql/` | `de` |
+| `data-science` | `src/<package>/data_science/` | `ds` |
+| `mlops` | `src/<package>/mlops/` | `ml` |
+| `streaming` | `src/<package>/streaming/` | |
+| `genai` | AI core: `ai/llm`, `ai/evaluation`, `ai/guardrails`, `ai/observability`, `prompts/`, `evaluations/` | `llm` |
+| `rag` | AI core plus `ai/rag/`, `knowledge_base/` | |
+| `agentic` | AI core plus `ai/agents/` | `agents` |
+
+Every project, whatever the types, includes the foundation: `configs/`,
+`data/`, `models/`, `pipelines/`, the layered package (`core`, `domain`,
+`application`, `infrastructure`, `interfaces`), tests, Docker, CI/CD,
+Kubernetes, Terraform, monitoring and documentation.
+
+Type names ignore case, and underscores or spaces work in place of hyphens.
+An unknown type stops plinthkit before it asks for the name.
+
 ## Naming rules
 
 | Rule | Why |
@@ -48,6 +77,7 @@ Commit `uv.lock`: the Dockerfile and CI install from it.
 | Option | Effect |
 |---|---|
 | `NAME` (argument) | Use this name instead of prompting |
+| `--type TYPE`, `-t TYPE` | Generate only these project types (repeatable, comma-separated) |
 | `--version` | Print the version |
 | `--help` | Show help |
 
@@ -61,5 +91,5 @@ Commit `uv.lock`: the Dockerfile and CI install from it.
 | Code | Meaning |
 |---|---|
 | 0 | Project created |
-| 1 | Invalid name, existing directory, template or write error (nothing written) |
+| 1 | Invalid name or type, existing directory, template or write error (nothing written) |
 | 130 | Cancelled (nothing written) |

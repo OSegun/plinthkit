@@ -1,0 +1,16 @@
+# Retrieval-augmented generation (RAG): knowledge base, chunking, embeddings,
+# retrieval and reranking. Builds on the AI engineering core group.
+label: Creating RAG modules
+order: 62
+modules: [rag]
+directories:
+  - knowledge_base/documents
+  - knowledge_base/processed
+  - knowledge_base/metadata
+packages:
+  ai/rag: Retrieval-augmented generation (RAG) pipeline
+  ai/rag/ingestion: Loading documents into the knowledge base
+  ai/rag/chunking: Splitting documents into retrievable chunks
+  ai/rag/embeddings: Turning text into vectors
+  ai/rag/retrieval: Finding the chunks relevant to a question
+  ai/rag/reranking: Re-ordering retrieved chunks by relevance

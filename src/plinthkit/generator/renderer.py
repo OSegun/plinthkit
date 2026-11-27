@@ -22,9 +22,13 @@ class TemplateRenderer:
 
     def __init__(self, context: TemplateContext) -> None:
         self._context = context.model_dump()
+        # trim_blocks and lstrip_blocks let `{% if %}` tags sit on their own
+        # lines without leaving blank lines or indentation in the output.
         self._env = Environment(
             undefined=StrictUndefined,
             keep_trailing_newline=True,
+            trim_blocks=True,
+            lstrip_blocks=True,
             autoescape=False,
         )
 
