@@ -1,6 +1,6 @@
 # plinthkit
 
-**One question, one production-ready project.**
+**Production-ready project scaffolding.**
 
 plinthkit generates a complete, standardised project for data engineering,
 data science, machine learning, MLOps and AI engineering (generative AI,
@@ -63,6 +63,10 @@ With uv (recommended; installs the command in its own isolated environment):
 
 ```bash
 uv tool install plinthkit
+```
+
+```bash
+uv tool install https://github.com/OSegun/plinthkit.git
 ```
 
 With pip:
@@ -149,15 +153,15 @@ plinthkit support-bot -t rag,agentic                 # or separate them with com
 plinthkit --type mlops                               # the flag also works with the prompt
 ```
 
-| Type | Generates | Aliases |
-|---|---|---|
-| `data-engineering` | `data_engineering/` (ingestion, transformation, loading, quality, validation) and `sql/` | `de` |
-| `data-science` | `data_science/` (preprocessing, exploration, features, statistics, visualisation, reporting) | `ds` |
-| `mlops` | `mlops/` (training, evaluation, inference, registry, serving, monitoring, drift) | `ml` |
-| `streaming` | `streaming/` (producers, consumers, processors, schemas, connectors) | |
-| `genai` | `ai/` core: LLM providers, prompts, evaluation, guardrails, observability; `prompts/`, `evaluations/` | `llm` |
-| `rag` | the `ai/` core plus `ai/rag/` (chunking, embeddings, retrieval, reranking) and `knowledge_base/` | |
-| `agentic` | the `ai/` core plus `ai/agents/` (tools, workflows, memory, orchestration) | `agents` |
+| Type               | Generates                                                                                             | Aliases  |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | -------- |
+| `data-engineering` | `data_engineering/` (ingestion, transformation, loading, quality, validation) and `sql/`              | `de`     |
+| `data-science`     | `data_science/` (preprocessing, exploration, features, statistics, visualisation, reporting)          | `ds`     |
+| `mlops`            | `mlops/` (training, evaluation, inference, registry, serving, monitoring, drift)                      | `ml`     |
+| `streaming`        | `streaming/` (producers, consumers, processors, schemas, connectors)                                  |          |
+| `genai`            | `ai/` core: LLM providers, prompts, evaluation, guardrails, observability; `prompts/`, `evaluations/` | `llm`    |
+| `rag`              | the `ai/` core plus `ai/rag/` (chunking, embeddings, retrieval, reranking) and `knowledge_base/`      |          |
+| `agentic`          | the `ai/` core plus `ai/agents/` (tools, workflows, memory, orchestration)                            | `agents` |
 
 Type names ignore case, and underscores or spaces work in place of hyphens
 (`Data_Engineering` works). An unknown type stops plinthkit before it asks for
@@ -168,11 +172,11 @@ the name, and lists the valid choices. Shared files such as the README,
 
 One name produces three forms:
 
-| Input | Directory | Python package | Display name |
-|---|---|---|---|
+| Input                            | Directory                        | Python package                   | Display name                     |
+| -------------------------------- | -------------------------------- | -------------------------------- | -------------------------------- |
 | `Customer-Intelligence-Platform` | `customer-intelligence-platform` | `customer_intelligence_platform` | `Customer Intelligence Platform` |
-| `rag assistant` | `rag-assistant` | `rag_assistant` | `Rag Assistant` |
-| `RAG_Assistant` | `rag-assistant` | `rag_assistant` | `RAG Assistant` |
+| `rag assistant`                  | `rag-assistant`                  | `rag_assistant`                  | `Rag Assistant`                  |
+| `RAG_Assistant`                  | `rag-assistant`                  | `rag_assistant`                  | `RAG Assistant`                  |
 
 Rules: letters, digits, spaces, hyphens, underscores and dots; must start with
 a letter; at most 50 characters. Names that would break imports are rejected
@@ -259,7 +263,7 @@ installation, wherever plinthkit is run from. More detail is in
 ## Development setup
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/OSegun/plinthkit.git
 cd plinthkit
 uv sync                     # creates .venv with plinthkit (editable) and dev tools
 uv run plinthkit --version
@@ -306,16 +310,16 @@ template; `tests/integration/test_packaging.py` checks this.
 
 ## Troubleshooting
 
-| Problem | Cause and fix |
-|---|---|
-| `plinthkit: command not found` | The tool directory is not on `PATH`. Run `uv tool update-shell` and open a new terminal. |
-| `Directory '<name>' already exists` | plinthkit never overwrites. Choose another name or move the existing folder. |
-| `Project name contains unsupported characters` | Use letters, digits, spaces, hyphens, underscores or dots. |
-| `... is a Python standard-library module` | The package would shadow a built-in module. Make the name more specific, e.g. `json-tools`. |
-| `Permission denied` | Run plinthkit in a folder you can write to. |
-| `Bundled templates were not found` | The installation is incomplete. Reinstall: `uv tool install --reinstall plinthkit`. |
-| Generated `docker build` fails on `uv.lock` | Run `uv lock` in the generated project first; the image installs locked versions. |
-| `make` not found on Windows | Use Git Bash or WSL, or run the commands listed in the `Makefile` directly. |
+| Problem                                        | Cause and fix                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `plinthkit: command not found`                 | The tool directory is not on `PATH`. Run `uv tool update-shell` and open a new terminal.    |
+| `Directory '<name>' already exists`            | plinthkit never overwrites. Choose another name or move the existing folder.                |
+| `Project name contains unsupported characters` | Use letters, digits, spaces, hyphens, underscores or dots.                                  |
+| `... is a Python standard-library module`      | The package would shadow a built-in module. Make the name more specific, e.g. `json-tools`. |
+| `Permission denied`                            | Run plinthkit in a folder you can write to.                                                 |
+| `Bundled templates were not found`             | The installation is incomplete. Reinstall: `uv tool install --reinstall plinthkit`.         |
+| Generated `docker build` fails on `uv.lock`    | Run `uv lock` in the generated project first; the image installs locked versions.           |
+| `make` not found on Windows                    | Use Git Bash or WSL, or run the commands listed in the `Makefile` directly.                 |
 
 Set `PLINTHKIT_LOG_LEVEL=DEBUG` for diagnostic logs.
 
