@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+#
+# Multi-stage build:
+#   1. "builder" installs locked dependencies and the project with uv.
+#   2. "runtime" copies only the virtual environment and runtime files into a
+#      slim image that runs as a non-root user.
+#
+# Requires uv.lock. Create it with `uv lock` (or `uv sync`) and commit it.
+
+ARG PYTHON_VERSION={{ docker_python }}
+
+FROM ghcr.io/astral-sh/uv:python${PYTHON_VERSION}-bookworm-slim AS builder
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=0
+
+WORKDIR /app
+
+# Dependencies first: this layer stays cached until pyproject.toml or uv.lock change.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+
+# Then the project itself, installed non-editable so the source tree is not needed at runtime.
+COPY README.md LICENSE ./
+COPY src ./src
+RUN uv sync --locked --no-dev --no-editable
+
+
+FROM python:${PYTHON_VERSION}-slim-bookworm AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:${PATH}" \
+    {{ env_prefix }}ENVIRONMENT=production \
+    {{ env_prefix }}CONFIG_DIR=/app/configs
+
+# Fixed numeric IDs let Kubernetes verify the container does not run as root.
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app
+
+WORKDIR /app
+
+COPY --from=builder --chown=app:app /app/.venv /app/.venv
+COPY --chown=app:app configs ./configs
+COPY --chown=app:app prompts ./prompts
+RUN mkdir -p data models && chown app:app data models
+
+USER 10001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+
+CMD ["python", "-m", "{{ package_name }}", "serve"]

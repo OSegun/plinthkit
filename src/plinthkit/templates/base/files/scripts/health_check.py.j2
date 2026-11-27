@@ -1,0 +1,65 @@
+"""Health check for {{ display_name }}.
+
+Usage:
+    uv run python scripts/health_check.py
+        Runs the in-process checks (configuration loads, folders exist).
+    uv run python scripts/health_check.py --url http://localhost:8000/health
+        Checks a running server.
+
+Exit code 0 means healthy and 1 means unhealthy, so the script can be used in
+CI jobs, container health checks and monitoring.
+"""
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.request
+from collections.abc import Sequence
+
+from {{ package_name }}.application.services.health import (
+    check_health,
+)
+from {{ package_name }}.core.config import (
+    load_settings,
+)
+from {{ package_name }}.core.exceptions import (
+    AppError,
+)
+
+
+def check_url(url: str, timeout: float) -> bool:
+    """Return True if ``url`` answers 200 with ``{"status": "ok"}``."""
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("Only http:// and https:// URLs are supported.")
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            body = json.loads(response.read().decode("utf-8"))
+            return response.status == 200 and body.get("status") == "ok"
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return False
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the health check and return an exit code."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--url", help="Check a running server instead of in-process checks.")
+    parser.add_argument("--timeout", type=float, default=5.0, help="Seconds to wait (with --url).")
+    args = parser.parse_args(argv)
+
+    if args.url:
+        healthy = check_url(args.url, args.timeout)
+        print("healthy" if healthy else "unhealthy")
+        return 0 if healthy else 1
+
+    try:
+        status = check_health(load_settings())
+    except AppError as exc:
+        print(f"unhealthy: {exc}", file=sys.stderr)
+        return 1
+    print(status.model_dump_json(indent=2))
+    return 0 if status.healthy else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,40 @@
+# Docker
+
+The `Dockerfile` and `docker-compose.yaml` live in the project root, where
+Docker looks for them by default. This page explains how they work.
+
+## Build and run
+
+```bash
+uv lock                                   # the image installs from uv.lock
+docker build -t {{ project_name }}:local .
+docker run --rm -p 8000:8000 {{ project_name }}:local
+curl http://localhost:8000/health
+```
+
+Or with Compose, which also mounts `./data` and reads `.env` if present:
+
+```bash
+docker compose up --build
+docker compose --profile monitoring up --build   # adds Prometheus on port 9090
+```
+
+## How the image is built
+
+1. **Builder stage** (`ghcr.io/astral-sh/uv`): installs locked dependencies,
+   then the project, into `/app/.venv`. Dependencies are installed before the
+   source code is copied, so code changes do not reinstall them.
+2. **Runtime stage** (`python:{{ docker_python }}-slim-bookworm`): copies only the
+   virtual environment, `configs/` and `prompts/`. It runs as user ID 10001,
+   not root, and defaults to `{{ env_prefix }}ENVIRONMENT=production`.
+
+`.dockerignore` keeps `.env`, data, models, tests and documentation out of
+the image.
+
+## Health check
+
+The image reports healthy when `GET /health` returns 200. Check it with:
+
+```bash
+docker inspect --format '{% raw %}{{.State.Health.Status}}{% endraw %}' <container-id>
+```

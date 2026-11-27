@@ -1,0 +1,6 @@
+label: Alpha step
+order: 20
+directories:
+  - data/raw
+packages:
+  core: Core package

@@ -1,0 +1,19 @@
+# Copy this file to .env and set real values locally. Never commit .env.
+#
+# Every setting can be overridden with an environment variable that starts
+# with {{ env_prefix }}. Nested settings use a double underscore, for example
+# {{ env_prefix }}API__PORT overrides api.port in configs/base.yaml.
+
+# Which configs/<environment>.yaml to load: development, staging or production
+{{ env_prefix }}ENVIRONMENT=development
+{{ env_prefix }}LOG_LEVEL=INFO
+
+# Folder holding base.yaml and the environment files (default: ./configs)
+# {{ env_prefix }}CONFIG_DIR=configs
+
+{{ env_prefix }}API__HOST=127.0.0.1
+{{ env_prefix }}API__PORT=8000
+
+# Optional secrets. Leave empty until a feature needs them.
+{{ env_prefix }}DATABASE_URL=
+{{ env_prefix }}LLM_API_KEY=

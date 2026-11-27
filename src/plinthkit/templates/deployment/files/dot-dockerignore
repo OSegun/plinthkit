@@ -1,0 +1,34 @@
+# Keep the build context small and free of secrets and data.
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+dist
+build
+
+# Secrets and local settings
+.env
+.env.*
+
+# Data, models and documents are mounted or downloaded at runtime, never baked in
+data
+models
+knowledge_base
+evaluations
+mlruns
+notebooks
+
+# Not needed in the image
+tests
+docs
+experiments
+deployments
+monitoring
+*.log

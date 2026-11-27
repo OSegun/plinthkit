@@ -1,0 +1,31 @@
+# AI engineering: LLM access, prompts, RAG, agents, evaluation and guardrails.
+label: Creating AI engineering modules
+order: 60
+directories:
+  - prompts/user
+  - knowledge_base/documents
+  - knowledge_base/processed
+  - knowledge_base/metadata
+  - evaluations/datasets
+  - evaluations/benchmarks
+  - evaluations/reports
+packages:
+  ai: AI engineering - LLMs, retrieval-augmented generation (RAG) and agents
+  ai/llm: Large language model (LLM) access
+  ai/llm/providers: Provider interface and implementations
+  ai/llm/clients: HTTP clients for hosted model APIs
+  ai/llm/prompts: Prompt loading and rendering
+  ai/rag: Retrieval-augmented generation (RAG) pipeline
+  ai/rag/ingestion: Loading documents into the knowledge base
+  ai/rag/chunking: Splitting documents into retrievable chunks
+  ai/rag/embeddings: Turning text into vectors
+  ai/rag/retrieval: Finding the chunks relevant to a question
+  ai/rag/reranking: Re-ordering retrieved chunks by relevance
+  ai/agents: Agents that plan and call tools
+  ai/agents/tools: Tools that agents can call
+  ai/agents/workflows: Multi-step agent workflows
+  ai/agents/memory: Conversation and long-term agent memory
+  ai/agents/orchestration: Coordination of multiple agents
+  ai/evaluation: Evaluation of LLM and RAG output quality
+  ai/guardrails: Input and output safety checks
+  ai/observability: Tracing and cost tracking for LLM calls

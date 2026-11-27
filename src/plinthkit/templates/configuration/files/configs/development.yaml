@@ -1,0 +1,5 @@
+# Local development: verbose logs, readable text output, localhost only.
+environment: development
+debug: true
+log_level: DEBUG
+log_format: text

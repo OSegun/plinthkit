@@ -1,0 +1,25 @@
+# Python logging configuration (logging.config.dictConfig format).
+# The root level is overridden by the log_level setting, and the formatter is
+# switched to "json" when log_format is json.
+#
+# Logs go to standard error, so standard output stays clean for command
+# results (for example the JSON printed by `python -m <package>`). Container
+# platforms collect both streams.
+version: 1
+disable_existing_loggers: false
+
+formatters:
+  standard:
+    format: "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
+  json:
+    (): {{ package_name }}.core.logging.JsonFormatter
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    formatter: standard
+    stream: ext://sys.stderr
+
+root:
+  level: INFO
+  handlers: [console]

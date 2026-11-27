@@ -1,0 +1,12 @@
+"""Unit tests for the Dataset entity."""
+
+from pathlib import Path
+
+from {{ package_name }}.domain.entities.dataset import (
+    Dataset,
+)
+
+
+def test_relative_location_resolves_inside_layer_folder() -> None:
+    dataset = Dataset(name="orders", layer="raw", location=Path("orders.csv"))
+    assert dataset.path_under(Path("data")) == Path("data/raw/orders.csv")

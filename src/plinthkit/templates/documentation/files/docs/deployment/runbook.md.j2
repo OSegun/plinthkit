@@ -1,0 +1,32 @@
+# Runbook
+
+Responses to alerts defined in `monitoring/metrics/alert_rules.yaml`.
+
+## Application down
+
+**Alert:** `AppDown`: Prometheus could not scrape `/metrics` for 2 minutes.
+
+1. Check the process or pods are running:
+   `docker compose ps` or `kubectl get pods -l app.kubernetes.io/name={{ project_name }}`.
+2. Read the latest logs:
+   `docker compose logs --tail 100 app` or `kubectl logs deployment/{{ project_name }} --tail 100`.
+3. A `Configuration error` in the logs means a setting or config file is
+   wrong; fix the ConfigMap or environment and restart.
+4. If a recent release caused it, roll back (see `deployment-guide.md`).
+
+## Health check failing
+
+**Alert:** `HealthCheckFailing`: `/health` returned 503 for 5 minutes.
+
+1. Call the endpoint and read which check failed:
+   `curl -s http://<host>:8000/health`.
+2. `data_directory` or `models_directory` failing: the volume is missing or
+   not mounted at `/app/data` or `/app/models`.
+3. After fixing, confirm `/health` returns 200.
+
+## Useful commands
+
+```bash
+python -m {{ package_name }} health        # in-process health check
+python scripts/health_check.py --url http://localhost:8000/health
+```

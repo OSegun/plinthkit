@@ -1,0 +1,74 @@
+"""Application entry point for {{ display_name }}.
+
+Commands:
+    python -m {{ package_name }}           show application information
+    python -m {{ package_name }} info      same as above
+    python -m {{ package_name }} health    run health checks (exit code 1 if unhealthy)
+    python -m {{ package_name }} serve     start the HTTP server (/health, /ready, /metrics)
+"""
+
+import json
+import logging
+import sys
+from collections.abc import Sequence
+
+from . import __version__
+from .application.services.health import check_health
+from .core.config import Settings, load_settings
+from .core.exceptions import AppError
+from .core.logging import configure_logging
+from .interfaces.api.server import serve
+from .interfaces.cli.parser import build_parser
+
+logger = logging.getLogger(__name__)
+
+EXIT_OK = 0
+EXIT_UNHEALTHY = 1
+EXIT_CONFIG_ERROR = 2
+
+
+def app_info(settings: Settings) -> dict[str, object]:
+    """Return a summary of the running application (no secrets)."""
+    return {
+        "app_name": settings.app_name,
+        "version": __version__,
+        "environment": settings.environment,
+        "debug": settings.debug,
+        "log_level": settings.log_level,
+        "api": {"host": settings.api.host, "port": settings.api.port},
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse arguments, load settings and run the chosen command.
+
+    Returns:
+        A process exit code.
+    """
+    args = build_parser().parse_args(argv)
+    try:
+        settings = load_settings()
+    except AppError as exc:
+        print(f"Configuration error: {exc}", file=sys.stderr)
+        return EXIT_CONFIG_ERROR
+
+    configure_logging(settings)
+    command = args.command or "info"
+    logger.debug("Running command %r in %s", command, settings.environment)
+
+    if command == "health":
+        status = check_health(settings)
+        print(status.model_dump_json(indent=2))
+        return EXIT_OK if status.healthy else EXIT_UNHEALTHY
+
+    if command == "serve":
+        serve(settings, host=args.host, port=args.port)
+        return EXIT_OK
+
+    print(json.dumps(app_info(settings), indent=2))
+    return EXIT_OK
+
+
+def run() -> None:
+    """Console-script entry point."""
+    sys.exit(main())

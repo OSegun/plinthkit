@@ -1,0 +1,41 @@
+"""Shared test fixtures.
+
+Every test runs in a fresh temporary working directory, with configuration
+read from this project's ``configs/`` folder. A developer's local ``.env``
+file therefore never changes test results.
+"""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.core.config import (
+    get_settings,
+)
+from {{ package_name }}.core.constants import (
+    CONFIG_DIR_ENV_VAR,
+    ENVIRONMENT_ENV_VAR,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CONFIG_DIR = PROJECT_ROOT / "configs"
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
+    """Point settings at the project configs and run inside a temporary folder."""
+    monkeypatch.setenv(CONFIG_DIR_ENV_VAR, str(CONFIG_DIR))
+    monkeypatch.setenv(ENVIRONMENT_ENV_VAR, "development")
+    monkeypatch.chdir(tmp_path)
+    get_settings.cache_clear()
+    yield tmp_path
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def project_dirs(tmp_path: Path) -> Path:
+    """Create the data and models folders the health checks expect."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "models").mkdir()
+    return tmp_path

@@ -1,0 +1,22 @@
+# Alert rules evaluated by Prometheus. Firing alerts appear on the Prometheus
+# "Alerts" page; connect Alertmanager to send them to email or chat.
+groups:
+  - name: app
+    rules:
+      - alert: AppDown
+        expr: up{job="app"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The application has not answered metrics scrapes for 2 minutes."
+          runbook: "docs/deployment/runbook.md#application-down"
+
+      - alert: HealthCheckFailing
+        expr: sum(rate(app_requests_total{path="/health",status="503"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The /health endpoint has reported unhealthy for 5 minutes."
+          runbook: "docs/deployment/runbook.md#health-check-failing"

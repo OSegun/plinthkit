@@ -1,0 +1,26 @@
+# Base settings shared by every environment.
+#
+# Load order (later wins):
+#   1. this file
+#   2. configs/<environment>.yaml, chosen by {{ env_prefix }}ENVIRONMENT (default: development)
+#   3. a local .env file
+#   4. {{ env_prefix }}* environment variables (nested keys use "__", e.g. {{ env_prefix }}API__PORT)
+#
+# Never put secrets in these files. Secrets come from environment variables.
+
+app_name: "{{ project_name }}"
+environment: development
+debug: false
+log_level: INFO
+log_format: text # text or json
+logging_config: logging.yaml # relative to the configs folder
+
+paths:
+  data_dir: data
+  models_dir: models
+  prompts_dir: prompts
+  knowledge_base_dir: knowledge_base
+
+api:
+  host: 127.0.0.1
+  port: 8000

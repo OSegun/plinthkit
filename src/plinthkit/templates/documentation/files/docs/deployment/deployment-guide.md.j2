@@ -1,0 +1,41 @@
+# Deployment guide
+
+## Environments
+
+| Environment | Config file | Typical use |
+|---|---|---|
+| development | `configs/development.yaml` | Local machines |
+| staging | `configs/staging.yaml` | Pre-release testing with production-like settings |
+| production | `configs/production.yaml` | Live system |
+
+Select one with `{{ env_prefix }}ENVIRONMENT`. The container image defaults to `production`.
+
+## Release path
+
+1. A pull request runs `.github/workflows/ci.yaml`: lint, tests, image build,
+   image health check.
+2. After merge, build and push the image to a registry (add this job when a
+   registry is chosen; see `deployments/ci_cd/README.md`).
+3. Deploy the image:
+   * **Docker Compose** for a single host: `docker compose up -d`.
+   * **Kubernetes**: replace the placeholder image in
+     `deployments/kubernetes/deployment.yaml`, then
+     `kubectl apply -k deployments/kubernetes`.
+   * **Cloud infrastructure**: add the provider and resources in
+     `deployments/terraform/`, then `terraform plan` and `terraform apply`.
+4. Confirm `/health` returns 200 and watch metrics and logs for 15 minutes.
+
+## Prerequisites not included
+
+These depend on choices the project has not made yet, so the templates use
+placeholders instead of guessing:
+
+* a container registry (the image name uses `registry.example.com`, which never resolves)
+* a cloud provider and Terraform remote state
+* a secrets store for `{{ env_prefix }}DATABASE_URL`, `{{ env_prefix }}LLM_API_KEY` and others
+* an Alertmanager or paging integration for Prometheus alerts
+
+## Rollback
+
+* Kubernetes: `kubectl rollout undo deployment/{{ project_name }}`
+* Compose: redeploy the previous image tag.

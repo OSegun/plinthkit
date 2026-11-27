@@ -1,0 +1,10 @@
+# Streaming: producers, consumers, processors, schemas and connectors.
+label: Creating streaming modules
+order: 70
+packages:
+  streaming: Streaming data - produce, consume and process event streams
+  streaming/producers: Publishing events to a broker
+  streaming/consumers: Reading events from a broker
+  streaming/processors: Stateless and windowed event processing
+  streaming/schemas: Event schemas shared by producers and consumers
+  streaming/connectors: Broker connectors (for example Kafka) installed via the streaming extra

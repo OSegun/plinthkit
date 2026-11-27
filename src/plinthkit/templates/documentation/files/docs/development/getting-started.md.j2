@@ -1,0 +1,44 @@
+# Development guide
+
+## Set up
+
+```bash
+uv sync
+cp .env.example .env
+uv run pytest
+```
+
+`bash scripts/setup.sh` does the same and runs the health check.
+
+## Daily commands
+
+| Task | Command |
+|---|---|
+| Run tests | `uv run pytest` |
+| Lint | `uv run ruff check .` |
+| Format | `uv run ruff format .` |
+| Run the app | `uv run python -m {{ package_name }}` |
+| Start the server | `uv run python -m {{ package_name }} serve` |
+| Add a dependency | `uv add <package>` |
+| Add a dev dependency | `uv add --dev <package>` |
+
+## Conventions
+
+* Put logic in `src/{{ package_name }}/`; keep notebooks, scripts and pipeline files thin.
+* New infrastructure implements a protocol from `domain/interfaces/`.
+* Every module gets tests in `tests/unit/`; cross-module behaviour goes in
+  `tests/integration/`; running-server checks go in `tests/e2e/`.
+* Seed randomness with `mlops.training.reproducibility.set_global_seed` and the
+  seed in `configs/model.yaml`.
+* Read settings with `core.config.get_settings()`; never read `os.environ`
+  directly in application code.
+* Never commit `.env`, data files, model files or credentials.
+
+## Adding a capability
+
+1. Create the module in the matching package (for example
+   `ai/rag/embeddings/sentence_embedder.py`).
+2. If it needs a heavy library, add it to an optional extra in
+   `pyproject.toml` rather than the core dependencies.
+3. Add tests and update `docs/architecture/overview.md` if the structure changes.
+4. Record significant choices (a vector database, an orchestrator) as an ADR.

@@ -1,0 +1,46 @@
+"""Unit tests for streaming helpers."""
+
+from datetime import UTC, datetime
+
+import pytest
+
+from {{ package_name }}.streaming.processors.windowing import (
+    count_by_window,
+)
+from {{ package_name }}.streaming.producers.in_memory import (
+    InMemoryBroker,
+)
+from {{ package_name }}.streaming.schemas.event import (
+    Event,
+)
+
+
+def _event(kind: str, second: int) -> Event:
+    return Event(event_type=kind, occurred_at=datetime(2026, 1, 1, 0, 0, second, tzinfo=UTC))
+
+
+def test_event_round_trips_through_bytes() -> None:
+    event = _event("click", 1)
+    assert Event.from_bytes(event.to_bytes()) == event
+
+
+def test_broker_delivers_in_publish_order() -> None:
+    broker = InMemoryBroker()
+    broker.publish("clicks", _event("click", 1))
+    broker.publish("clicks", _event("click", 2))
+    received = list(broker.consume("clicks"))
+    assert [e.occurred_at.second for e in received] == [1, 2]
+    assert broker.size("clicks") == 0
+
+
+def test_tumbling_windows_count_per_type() -> None:
+    events = [_event("click", 5), _event("click", 25), _event("view", 40)]
+    counts = count_by_window(events, window_seconds=30)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    assert counts[(start, "click")] == 2
+    assert counts[(start.replace(second=30), "view")] == 1
+
+
+def test_window_size_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        count_by_window([], window_seconds=0)

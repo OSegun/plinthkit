@@ -1,0 +1,38 @@
+# Kubernetes
+
+Cloud-neutral manifests for running {{ display_name }} on any Kubernetes
+cluster. They are combined with Kustomize, which is built into `kubectl`.
+
+| File | Purpose |
+|---|---|
+| `kustomization.yaml` | Lists the manifests; set the namespace here |
+| `configmap.yaml` | Non-secret settings as environment variables |
+| `deployment.yaml` | Two replicas with readiness (`/ready`) and liveness (`/health`) probes |
+| `service.yaml` | Internal service on port 80 |
+
+## Before the first deploy
+
+1. Build the image and push it to your container registry.
+2. Replace the placeholder image `registry.example.com/{{ project_name }}:{{ version }}` in
+   `deployment.yaml` (`registry.example.com` is reserved and never resolves).
+3. Create secrets outside git, for example:
+
+   ```bash
+   kubectl create secret generic {{ project_name }}-secrets \
+     --from-literal={{ env_prefix }}LLM_API_KEY=<value>
+   ```
+
+   Then add it to the container's `envFrom` list in `deployment.yaml`:
+
+   ```yaml
+   - secretRef:
+       name: {{ project_name }}-secrets
+   ```
+
+## Check and apply
+
+```bash
+kubectl kustomize deployments/kubernetes      # render without applying
+kubectl apply -k deployments/kubernetes       # apply to the current cluster
+kubectl rollout status deployment/{{ project_name }}
+```

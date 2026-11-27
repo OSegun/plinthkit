@@ -1,0 +1,19 @@
+# Foundation shared by every generated project: root files, scripts and the
+# data, model and pipeline folders.
+label: Creating project structure
+order: 10
+directories:
+  - data/raw
+  - data/external
+  - data/interim
+  - data/processed
+  - data/curated
+  - models/artifacts
+  - models/checkpoints
+  - models/metadata
+  - pipelines/ingestion
+  - pipelines/transformation
+  - pipelines/training
+  - pipelines/evaluation
+  - pipelines/inference
+  - pipelines/orchestration

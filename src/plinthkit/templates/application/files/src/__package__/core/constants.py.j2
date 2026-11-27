@@ -1,0 +1,20 @@
+"""Fixed values shared across the application."""
+
+from typing import Final
+
+APP_NAME: Final = "{{ project_name }}"
+
+# Environment variables use this prefix, e.g. {{ env_prefix }}ENVIRONMENT, {{ env_prefix }}API__PORT.
+ENV_PREFIX: Final = "{{ env_prefix }}"
+ENVIRONMENT_ENV_VAR: Final = f"{ENV_PREFIX}ENVIRONMENT"
+CONFIG_DIR_ENV_VAR: Final = f"{ENV_PREFIX}CONFIG_DIR"
+
+DEFAULT_CONFIG_DIR: Final = "configs"
+BASE_CONFIG_FILE: Final = "base.yaml"
+MODEL_CONFIG_FILE: Final = "model.yaml"
+DOTENV_FILE: Final = ".env"
+
+DEFAULT_ENVIRONMENT: Final = "development"
+SUPPORTED_ENVIRONMENTS: Final = ("development", "staging", "production")
+
+DEFAULT_RANDOM_SEED: Final = 42

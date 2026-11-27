@@ -1,0 +1,23 @@
+"""Unit tests for local file storage."""
+
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.infrastructure.storage.local import (
+    LocalFileStorage,
+)
+
+
+def test_write_then_read_round_trip(tmp_path: Path) -> None:
+    storage = LocalFileStorage(tmp_path)
+    storage.write_bytes("reports/summary.txt", b"ok")
+    assert storage.exists("reports/summary.txt")
+    assert storage.read_bytes("reports/summary.txt") == b"ok"
+    assert storage.list_keys() == ["reports/summary.txt"]
+
+
+def test_keys_cannot_escape_the_base_folder(tmp_path: Path) -> None:
+    storage = LocalFileStorage(tmp_path / "store")
+    with pytest.raises(ValueError, match="outside"):
+        storage.write_bytes("../escape.txt", b"no")

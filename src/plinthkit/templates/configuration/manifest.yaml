@@ -1,0 +1,4 @@
+# Layered YAML configuration: base settings, one file per environment,
+# logging and model settings.
+label: Creating configuration files
+order: 15

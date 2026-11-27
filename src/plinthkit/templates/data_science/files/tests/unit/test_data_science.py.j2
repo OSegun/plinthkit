@@ -1,0 +1,40 @@
+"""Unit tests for data science helpers."""
+
+import pytest
+
+from {{ package_name }}.data_science.preprocessing.cleaning import (
+    drop_incomplete,
+    snake_case,
+    standardize_columns,
+)
+from {{ package_name }}.data_science.statistics.descriptive import (
+    summarize,
+)
+
+
+def test_summarize_ignores_none() -> None:
+    summary = summarize([1, 2, 3, None])
+    assert summary.count == 3
+    assert summary.mean == 2.0
+    assert summary.median == 2.0
+    assert summary.std_dev == pytest.approx(1.0)
+    assert (summary.minimum, summary.maximum) == (1.0, 3.0)
+
+
+def test_summarize_single_value_has_zero_spread() -> None:
+    assert summarize([5]).std_dev == 0.0
+
+
+def test_summarize_rejects_empty_input() -> None:
+    with pytest.raises(ValueError, match="at least one"):
+        summarize([None])
+
+
+def test_column_names_are_standardised() -> None:
+    assert snake_case(" Order Date ") == "order_date"
+    assert standardize_columns([{"Customer-ID": 1}]) == [{"customer_id": 1}]
+
+
+def test_drop_incomplete_keeps_complete_rows() -> None:
+    rows = [{"a": 1, "b": 2}, {"a": "", "b": 2}, {"a": 1}]
+    assert drop_incomplete(rows, ["a", "b"]) == [{"a": 1, "b": 2}]

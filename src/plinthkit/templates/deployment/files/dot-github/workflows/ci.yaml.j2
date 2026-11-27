@@ -1,0 +1,36 @@
+# Continuous integration: lint, test, then build and smoke-test the container.
+# Nothing is pushed or deployed, so no secrets are needed. Add a publish job
+# once a container registry is chosen (see deployments/ci_cd/README.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-{% raw %}${{ github.ref }}{% endraw %}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    uses: ./.github/workflows/lint.yaml
+
+  tests:
+    uses: ./.github/workflows/tests.yaml
+
+  docker:
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t {{ project_name }}:ci .
+
+      - name: Smoke test the image
+        run: docker run --rm {{ project_name }}:ci python -m {{ package_name }} health

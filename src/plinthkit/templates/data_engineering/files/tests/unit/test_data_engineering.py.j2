@@ -1,0 +1,76 @@
+"""Unit tests for data engineering ingestion, loading, quality and validation."""
+
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel
+
+from {{ package_name }}.core.exceptions import (
+    DataValidationError,
+)
+from {{ package_name }}.data_engineering.ingestion.batch.csv_source import (
+    CsvSource,
+)
+from {{ package_name }}.data_engineering.loading.jsonl_sink import (
+    JsonlSink,
+)
+from {{ package_name }}.data_engineering.quality.checks import (
+    check_not_null,
+    check_row_count,
+    check_unique,
+    raise_on_failure,
+)
+from {{ package_name }}.data_engineering.validation.schema import (
+    validate_records,
+)
+from {{ package_name }}.domain.interfaces.data_io import (
+    DataSink,
+    DataSource,
+)
+
+
+def test_csv_source_reads_rows(tmp_path: Path) -> None:
+    path = tmp_path / "orders.csv"
+    path.write_text("id,amount\n1,10\n2,20\n", encoding="utf-8")
+    source = CsvSource(path)
+    assert isinstance(source, DataSource)
+    assert list(source.read()) == [{"id": "1", "amount": "10"}, {"id": "2", "amount": "20"}]
+
+
+def test_csv_source_reports_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(DataValidationError, match="not found"):
+        list(CsvSource(tmp_path / "missing.csv").read())
+
+
+def test_jsonl_sink_writes_one_object_per_line(tmp_path: Path) -> None:
+    sink = JsonlSink(tmp_path / "out" / "orders.jsonl")
+    assert isinstance(sink, DataSink)
+    assert sink.write([{"id": 1}, {"id": 2}]) == 2
+    lines = sink.path.read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line) for line in lines] == [{"id": 1}, {"id": 2}]
+
+
+def test_quality_checks_find_nulls_and_duplicates() -> None:
+    records = [{"id": 1, "name": "a"}, {"id": 1, "name": ""}]
+    assert not check_not_null(records, ["name"]).passed
+    assert not check_unique(records, "id").passed
+    assert check_row_count(records, minimum=2).passed
+
+
+def test_raise_on_failure_lists_failed_checks() -> None:
+    results = [check_row_count([], minimum=1), check_unique([{"id": 1}], "id")]
+    with pytest.raises(DataValidationError, match="row_count"):
+        raise_on_failure(results)
+
+
+class Order(BaseModel):
+    id: int
+    amount: float
+
+
+def test_validate_records_separates_valid_and_invalid() -> None:
+    report = validate_records([{"id": "1", "amount": "9.5"}, {"id": "x", "amount": 1}], Order)
+    assert [order.id for order in report.valid] == [1]
+    assert len(report.errors) == 1
+    assert report.error_rate == 0.5

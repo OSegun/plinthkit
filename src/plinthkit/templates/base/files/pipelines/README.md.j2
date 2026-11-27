@@ -1,0 +1,20 @@
+# Pipelines
+
+This folder holds pipeline definitions: the scripts, DAGs (directed acyclic
+graphs: ordered task definitions) or flow files that an orchestrator runs.
+
+Pipeline files stay thin. They call code in `src/{{ package_name }}/`, so the
+logic is importable, testable and reused by the API and the CLI.
+
+| Folder | Holds |
+|---|---|
+| `ingestion/` | Jobs that pull data from sources into `data/raw/` |
+| `transformation/` | Jobs that clean and reshape data into `data/processed/` and `data/curated/` |
+| `training/` | Model training runs |
+| `evaluation/` | Model and AI evaluation runs |
+| `inference/` | Batch prediction jobs |
+| `orchestration/` | Orchestrator definitions (for example Airflow, Prefect or Dagster) |
+
+No orchestrator is installed by default. Choose one when the project needs
+scheduling, and record the choice as an ADR (Architecture Decision Record) in
+`docs/decisions/`.

@@ -1,0 +1,49 @@
+# Architecture overview
+
+{{ display_name }} follows a layered ("clean") architecture. Each layer may
+depend only on the layers below it in this list:
+
+1. **interfaces** - HTTP API, CLI, message consumers. Translate requests into
+   calls to the application layer.
+2. **application** - use cases and services. Coordinate domain objects and
+   infrastructure to do one job.
+3. **domain** - entities, schemas, rules and interfaces (ports). No framework,
+   database or network code.
+4. **infrastructure** - adapters that implement domain interfaces: databases,
+   storage, cloud services, brokers, external APIs.
+5. **core** - settings, logging, exceptions and constants, used by every layer.
+
+Infrastructure implements the protocols declared in `domain/interfaces`. For
+example, `data_engineering.ingestion.batch.CsvSource` implements
+`DataSource`, so code that reads records works the same with a CSV file
+today and a database tomorrow.
+
+## Capability modules
+
+| Package | Responsibility |
+|---|---|
+| `data_engineering` | Ingestion, transformation (staging, intermediate, marts), loading, quality, validation |
+| `data_science` | Preprocessing, exploration, features, statistics, visualisation, reporting |
+| `mlops` | Training, evaluation, inference, feature store, registry, serving, monitoring, drift |
+| `ai` | LLM providers and prompts, RAG (chunking, embeddings, retrieval, reranking), agents, evaluation, guardrails, observability |
+| `streaming` | Event schemas, producers, consumers, processors, connectors |
+
+Unused capability packages cost nothing and can be deleted.
+
+## Data flow
+
+```
+sources -> data/raw -> data/interim -> data/processed -> data/curated
+                                                      |-> mlops training -> models/
+                                                      |-> analytics (sql/analytics)
+knowledge_base/documents -> chunking -> retrieval -> prompt -> LLM -> guardrails -> answer
+```
+
+## Runtime
+
+`python -m {{ package_name }} serve` starts a standard-library HTTP server with
+`/health`, `/ready` and `/metrics`. Containers, Kubernetes probes and
+Prometheus use these endpoints. A web framework can be added later (the
+`api` extra) without changing the layers.
+
+Significant changes to this structure are recorded as ADRs in `docs/decisions/`.

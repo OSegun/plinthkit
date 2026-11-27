@@ -1,0 +1,30 @@
+"""Unit tests for logging configuration."""
+
+import json
+import logging
+
+from {{ package_name }}.core.config import (
+    load_settings,
+)
+from {{ package_name }}.core.logging import (
+    JsonFormatter,
+    configure_logging,
+)
+
+
+def test_json_formatter_emits_one_json_object() -> None:
+    record = logging.LogRecord("demo", logging.INFO, __file__, 1, "hello %s", ("world",), None)
+    payload = json.loads(JsonFormatter().format(record))
+    assert payload["message"] == "hello world"
+    assert payload["level"] == "INFO"
+    assert payload["logger"] == "demo"
+
+
+def test_configure_logging_applies_level_from_settings() -> None:
+    configure_logging(load_settings(log_level="WARNING"))
+    assert logging.getLogger().level == logging.WARNING
+
+
+def test_configure_logging_switches_to_json() -> None:
+    configure_logging(load_settings(log_format="json"))
+    assert all(isinstance(h.formatter, JsonFormatter) for h in logging.getLogger().handlers)

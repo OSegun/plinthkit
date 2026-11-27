@@ -1,0 +1,20 @@
+# Model and experiment settings, loaded and validated by
+# core.config.load_model_config(). Change values here, not in code, so every
+# run is reproducible from the committed configuration.
+name: baseline
+version: 0.1.0
+task: classification # classification, regression, ranking or generation
+random_seed: 42
+
+target_column: target
+features: []
+
+training:
+  test_size: 0.2
+  validation_size: 0.1
+
+hyperparameters: {}
+
+evaluation:
+  primary_metric: f1
+  min_primary_metric: 0.7

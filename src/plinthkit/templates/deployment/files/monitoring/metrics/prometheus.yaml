@@ -1,0 +1,14 @@
+# Prometheus configuration used by `docker compose --profile monitoring up`.
+# Prometheus scrapes (pulls) metrics from the application's /metrics endpoint.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alert_rules.yaml
+
+scrape_configs:
+  - job_name: app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]

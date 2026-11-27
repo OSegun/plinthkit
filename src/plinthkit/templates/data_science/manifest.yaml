@@ -1,0 +1,11 @@
+# Data science: preprocessing, exploration, features, statistics and reporting.
+label: Creating data science modules
+order: 40
+packages:
+  data_science: Data science - prepare, explore, model and report on data
+  data_science/preprocessing: Cleaning and preparing data for analysis
+  data_science/exploratory_analysis: Exploratory data analysis helpers
+  data_science/feature_engineering: Feature creation and transformation
+  data_science/statistics: Statistical summaries and tests
+  data_science/visualization: Charts and plots (install a plotting library when needed)
+  data_science/reporting: Reports built from analysis results

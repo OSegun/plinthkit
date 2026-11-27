@@ -1,0 +1,14 @@
+# Non-secret settings, passed to the container as environment variables.
+# Secrets (APP_DATABASE_URL, APP_LLM_API_KEY) belong in a Kubernetes Secret
+# managed outside this repository; see README.md in this folder.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "{{ project_name }}-config"
+  labels:
+    app.kubernetes.io/name: "{{ project_name }}"
+data:
+  {{ env_prefix }}ENVIRONMENT: "production"
+  {{ env_prefix }}LOG_FORMAT: "json"
+  {{ env_prefix }}API__HOST: "0.0.0.0"
+  {{ env_prefix }}API__PORT: "8000"

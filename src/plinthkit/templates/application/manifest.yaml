@@ -1,0 +1,25 @@
+# The generated package's layered architecture: core, domain, application,
+# infrastructure and interfaces.
+label: Creating application modules
+order: 20
+packages:
+  core: Configuration, logging, exceptions and constants shared by every layer
+  domain: Business concepts and rules, independent of frameworks and storage
+  domain/entities: Domain objects with identity
+  domain/interfaces: Abstract ports (protocols) that infrastructure implements
+  domain/schemas: Validated data shapes exchanged between layers
+  domain/services: Domain logic that does not belong to a single entity
+  application: Use cases that coordinate domain objects and infrastructure
+  application/services: Application services called by interfaces
+  application/use_cases: One module per user-facing use case
+  application/orchestration: Coordination of multi-step workflows and pipelines
+  infrastructure: Adapters for databases, storage, cloud, messaging and external APIs
+  infrastructure/database: Database connections and repositories
+  infrastructure/storage: File and object storage adapters
+  infrastructure/cloud: Cloud-provider adapters (provider-specific code lives here only)
+  infrastructure/messaging: Message broker and queue adapters
+  infrastructure/external_apis: Clients for third-party HTTP APIs
+  interfaces: Entry points into the application (HTTP API, CLI, message consumers)
+  interfaces/api: HTTP endpoints
+  interfaces/cli: Command-line interface
+  interfaces/consumers: Message and event consumers

@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments and tool caches
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Secrets and local settings: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Data: folders are kept, contents are not
+/data/*/*
+!/data/*/.gitkeep
+
+# Models and experiment tracking output
+/models/*/*
+!/models/*/.gitkeep
+mlruns/
+mlartifacts/
+wandb/
+
+# AI knowledge base documents and evaluation datasets can be large or sensitive
+/knowledge_base/*/*
+!/knowledge_base/*/.gitkeep
+/evaluations/datasets/*
+!/evaluations/datasets/.gitkeep
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!deployments/terraform/environments/*.tfvars
+.terraform.lock.hcl
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

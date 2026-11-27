@@ -1,0 +1,17 @@
+# Data engineering: ingestion, transformation, loading, quality and SQL.
+label: Creating data engineering modules
+order: 30
+packages:
+  data_engineering: Data engineering - ingest, transform, load and check data
+  data_engineering/ingestion: Ingestion from batch files, streams and source systems
+  data_engineering/ingestion/batch: Batch (file and table) ingestion
+  data_engineering/ingestion/streaming: Streaming ingestion into the data platform
+  data_engineering/ingestion/connectors: Connectors for source systems and APIs
+  data_engineering/transformation: Transformations organised in staging, intermediate and mart layers
+  data_engineering/transformation/staging: Staging - rename, cast and clean raw data one source at a time
+  data_engineering/transformation/intermediate: Intermediate - join and reshape staged data
+  data_engineering/transformation/marts: Marts - business-ready tables for analytics and ML
+  data_engineering/extraction: Extraction from source systems
+  data_engineering/loading: Loading data into files, warehouses and databases
+  data_engineering/quality: Data quality checks
+  data_engineering/validation: Schema validation of records

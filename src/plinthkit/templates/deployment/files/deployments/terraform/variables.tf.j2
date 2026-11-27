@@ -1,0 +1,33 @@
+variable "project_name" {
+  description = "Name used to label every resource."
+  type        = string
+  default     = "{{ project_name }}"
+}
+
+variable "environment" {
+  description = "Deployment environment."
+  type        = string
+
+  validation {
+    condition     = contains(["development", "staging", "production"], var.environment)
+    error_message = "environment must be development, staging or production."
+  }
+}
+
+variable "container_image" {
+  description = "Container image to run. Placeholder until a registry is chosen."
+  type        = string
+  default     = "registry.example.com/{{ project_name }}:{{ version }}"
+}
+
+variable "container_port" {
+  description = "Port the application listens on inside the container."
+  type        = number
+  default     = 8000
+}
+
+variable "tags" {
+  description = "Extra tags or labels applied to every resource."
+  type        = map(string)
+  default     = {}
+}

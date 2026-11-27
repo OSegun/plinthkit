@@ -1,0 +1,83 @@
+"""Unit tests for layered configuration."""
+
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.core.config import (
+    deep_merge,
+    load_model_config,
+    load_settings,
+)
+from {{ package_name }}.core.exceptions import (
+    ConfigurationError,
+)
+
+
+def test_development_settings_load_from_yaml() -> None:
+    settings = load_settings()
+    assert settings.app_name == "{{ project_name }}"
+    assert settings.environment == "development"
+    assert settings.debug is True
+    assert settings.log_level == "DEBUG"
+    assert settings.api.port == 8000
+
+
+def test_environment_file_overrides_base(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}ENVIRONMENT", "production")
+    settings = load_settings()
+    assert settings.environment == "production"
+    assert settings.log_format == "json"
+    assert settings.api.host == "0.0.0.0"
+
+
+def test_environment_variable_overrides_yaml(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}API__PORT", "9100")
+    monkeypatch.setenv("{{ env_prefix }}LOG_LEVEL", "warning")
+    settings = load_settings()
+    assert settings.api.port == 9100
+    assert settings.log_level == "WARNING"
+
+
+def test_secrets_default_to_none_and_ignore_empty_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}LLM_API_KEY", "")
+    settings = load_settings()
+    assert settings.llm_api_key is None
+    assert settings.database_url is None
+
+
+def test_secret_values_are_masked(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}LLM_API_KEY", "example-not-a-real-key")
+    settings = load_settings()
+    assert settings.llm_api_key is not None
+    assert "example-not-a-real-key" not in repr(settings)
+
+
+def test_unknown_environment_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}ENVIRONMENT", "moon")
+    with pytest.raises(ConfigurationError, match="not supported"):
+        load_settings()
+
+
+def test_missing_base_config_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("{{ env_prefix }}CONFIG_DIR", str(tmp_path / "nowhere"))
+    with pytest.raises(ConfigurationError, match="not found"):
+        load_settings()
+
+
+def test_invalid_value_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("{{ env_prefix }}API__PORT", "not-a-port")
+    with pytest.raises(ConfigurationError, match="Invalid configuration"):
+        load_settings()
+
+
+def test_deep_merge_keeps_unrelated_nested_keys() -> None:
+    merged = deep_merge({"api": {"host": "a", "port": 1}, "x": 1}, {"api": {"port": 2}})
+    assert merged == {"api": {"host": "a", "port": 2}, "x": 1}
+
+
+def test_model_config_loads_and_validates() -> None:
+    config = load_model_config()
+    assert config.name == "baseline"
+    assert config.random_seed == 42
+    assert 0 < config.training.test_size < 1

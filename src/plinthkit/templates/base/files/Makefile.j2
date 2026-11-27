@@ -1,0 +1,53 @@
+# Common development commands. Run `make help` to list them.
+# On Windows, run these from Git Bash or WSL, or copy the commands directly.
+
+PACKAGE := {{ package_name }}
+IMAGE := {{ project_name }}:local
+
+.DEFAULT_GOAL := help
+.PHONY: help setup install lint format test coverage run serve health docker-build docker-up docker-down clean
+
+help: ## List available commands
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+
+setup: ## One-time setup: install dependencies, create .env, run health check
+	bash scripts/setup.sh
+
+install: ## Install dependencies (including the dev group)
+	uv sync
+
+lint: ## Check code style and formatting
+	uv run ruff check .
+	uv run ruff format --check .
+
+format: ## Fix formatting and auto-fixable lint issues
+	uv run ruff format .
+	uv run ruff check --fix .
+
+test: ## Run the test suite
+	uv run pytest
+
+coverage: ## Run tests with a coverage report
+	uv run pytest --cov --cov-report=term-missing
+
+run: ## Show application info
+	uv run python -m $(PACKAGE)
+
+serve: ## Start the HTTP server (health, readiness and metrics endpoints)
+	uv run python -m $(PACKAGE) serve
+
+health: ## Run the health check
+	uv run python scripts/health_check.py
+
+docker-build: ## Build the container image (needs uv.lock: run `uv lock` first)
+	docker build -t $(IMAGE) .
+
+docker-up: ## Start the application with Docker Compose
+	docker compose up --build -d
+
+docker-down: ## Stop Docker Compose services
+	docker compose down
+
+clean: ## Remove caches and build output
+	rm -rf .pytest_cache .ruff_cache .coverage htmlcov dist build
+	find . -type d -name __pycache__ -prune -exec rm -rf {} +

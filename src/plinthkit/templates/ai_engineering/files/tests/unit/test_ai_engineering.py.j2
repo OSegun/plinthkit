@@ -1,0 +1,74 @@
+"""Unit tests for AI engineering helpers."""
+
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.ai.guardrails.pii import (
+    redact_pii,
+)
+from {{ package_name }}.ai.llm.prompts.loader import (
+    load_prompt,
+    render_prompt,
+)
+from {{ package_name }}.ai.llm.providers.base import (
+    EchoProvider,
+    LLMProvider,
+)
+from {{ package_name }}.ai.rag.chunking.text_chunker import (
+    chunk_text,
+)
+from {{ package_name }}.ai.rag.retrieval.keyword_retriever import (
+    KeywordRetriever,
+)
+
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+
+
+def test_chunks_respect_size_and_cover_all_words() -> None:
+    text = " ".join(f"word{i}" for i in range(200))
+    chunks = chunk_text(text, chunk_size=100, overlap=20)
+    assert all(len(chunk) <= 100 for chunk in chunks)
+    assert {w for c in chunks for w in c.split()} == set(text.split())
+
+
+def test_chunking_rejects_bad_overlap() -> None:
+    with pytest.raises(ValueError, match="overlap"):
+        chunk_text("abc", chunk_size=10, overlap=10)
+
+
+def test_retriever_ranks_matching_chunks_first() -> None:
+    retriever = KeywordRetriever(
+        ["Invoices are due in 30 days.", "Refunds take 5 days.", "Office opens at 9."]
+    )
+    results = retriever.retrieve("When are invoices due?", top_k=2)
+    assert results[0].text == "Invoices are due in 30 days."
+    assert all(result.score > 0 for result in results)
+
+
+def test_echo_provider_satisfies_the_provider_protocol() -> None:
+    provider = EchoProvider()
+    assert isinstance(provider, LLMProvider)
+    assert provider.generate("hi", system="be brief").text == "[be brief] hi"
+
+
+def test_bundled_rag_prompt_renders() -> None:
+    template = load_prompt("templates/rag_answer", PROMPTS_DIR)
+    prompt = render_prompt(template, context="Refunds take 5 days.", question="How long?")
+    assert "Refunds take 5 days." in prompt
+    assert "$" not in prompt
+
+
+def test_missing_placeholder_is_reported() -> None:
+    with pytest.raises(ValueError, match="question"):
+        render_prompt("Q: $question")
+
+
+def test_prompt_names_cannot_escape_the_folder() -> None:
+    with pytest.raises(ValueError, match="outside"):
+        load_prompt("../pyproject", PROMPTS_DIR)
+
+
+def test_pii_is_redacted() -> None:
+    text = "Contact ada@example.com or +234 801 234 5678."
+    assert redact_pii(text) == "Contact [EMAIL] or [PHONE]."

@@ -1,0 +1,35 @@
+# Run the application in a container on this machine.
+#
+#   docker compose up --build                         # the application only
+#   docker compose --profile monitoring up --build    # plus Prometheus on http://localhost:9090
+#
+# Requires uv.lock (run `uv lock` first). Values in .env are passed to the
+# container when the file exists.
+
+services:
+  app:
+    build: .
+    image: "{{ project_name }}:local"
+    ports:
+      - "8000:8000"
+    environment:
+      {{ env_prefix }}ENVIRONMENT: development
+      {{ env_prefix }}API__HOST: 0.0.0.0
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: ["monitoring"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/metrics:/etc/prometheus:ro
+    depends_on:
+      - app

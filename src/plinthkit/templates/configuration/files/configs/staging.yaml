@@ -1,0 +1,9 @@
+# Staging: production-like settings for pre-release testing.
+environment: staging
+debug: false
+log_level: INFO
+log_format: json
+
+api:
+  # Listen on all interfaces so the container port can be published.
+  host: 0.0.0.0

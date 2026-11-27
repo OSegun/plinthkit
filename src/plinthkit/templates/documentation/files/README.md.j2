@@ -1,0 +1,106 @@
+# {{ display_name }}
+
+A data, machine learning and AI project with a layered Python package,
+layered configuration, tests, containers, CI and deployment templates.
+
+## Requirements
+
+* Python {{ min_python }} or newer
+* [uv](https://docs.astral.sh/uv/) for dependencies and running commands
+* Docker (optional, for containers)
+
+## Quick start
+
+```bash
+uv sync                          # create .venv and install dependencies (writes uv.lock)
+cp .env.example .env             # local settings; never commit .env
+uv run pytest                    # run the tests
+uv run python -m {{ package_name }}        # show application info
+uv run python -m {{ package_name }} serve  # start the server on http://127.0.0.1:8000
+```
+
+Then open http://127.0.0.1:8000/health.
+
+`uv run {{ project_name }}` runs the same entry point as `python -m {{ package_name }}`.
+On macOS and Linux, `make help` lists shortcuts for these commands.
+
+## Project layout
+
+```
+configs/          layered YAML settings (base, per environment, logging, model)
+data/             raw -> external -> interim -> processed -> curated (contents not committed)
+models/           trained artefacts, checkpoints and metadata (contents not committed)
+pipelines/        pipeline and orchestrator definitions that call into src/
+prompts/          system, user and templated prompts
+knowledge_base/   documents for retrieval-augmented generation (RAG)
+evaluations/      evaluation datasets, benchmarks and reports
+sql/              DDL, DML, transformations and analytics queries
+src/{{ package_name }}/
+  core/           settings, logging, exceptions, constants
+  domain/         entities, interfaces (ports), schemas, domain services
+  application/    services, use cases, orchestration
+  infrastructure/ database, storage, cloud, messaging, external APIs
+  interfaces/     HTTP API, CLI, message consumers
+  data_engineering/ data_science/ mlops/ ai/ streaming/
+tests/            unit, integration and end-to-end tests
+deployments/      Docker notes, Kubernetes, Terraform, CI/CD notes
+monitoring/       metrics (Prometheus), logging and tracing
+docs/             architecture, development, deployment, decisions (ADRs)
+```
+
+See `docs/architecture/overview.md` for how the layers depend on each other.
+
+## Configuration
+
+Settings load in this order, later sources winning:
+
+1. `configs/base.yaml`
+2. `configs/<environment>.yaml`, chosen by `{{ env_prefix }}ENVIRONMENT` (`development` by default)
+3. `.env`
+4. environment variables starting with `{{ env_prefix }}`; nested keys use `__`, e.g. `{{ env_prefix }}API__PORT=9000`
+
+Secrets (`{{ env_prefix }}DATABASE_URL`, `{{ env_prefix }}LLM_API_KEY`) come only from the
+environment or `.env`. Model settings live in `configs/model.yaml`.
+
+## Optional integrations
+
+The default install is small. Heavier libraries are optional extras:
+
+| Extra | Installs | Install with |
+|---|---|---|
+| `data` | pandas, pyarrow, duckdb | `uv sync --extra data` |
+| `ml` | scikit-learn, mlflow | `uv sync --extra ml` |
+| `ai` | httpx, numpy | `uv sync --extra ai` |
+| `streaming` | confluent-kafka | `uv sync --extra streaming` |
+| `api` | FastAPI, Uvicorn | `uv sync --extra api` |
+
+## Testing and quality
+
+```bash
+uv run pytest                                   # all tests
+uv run pytest --cov --cov-report=term-missing   # with coverage
+uv run ruff check .                             # lint
+uv run ruff format .                            # format
+uv run python scripts/health_check.py           # health check (exit code 0 = healthy)
+```
+
+## Containers
+
+```bash
+uv lock
+docker compose up --build
+```
+
+See `deployments/docker/README.md`. Kubernetes and Terraform templates are in
+`deployments/`; they use placeholders and need a registry and cloud provider
+before use (see `docs/deployment/deployment-guide.md`).
+
+## Continuous integration
+
+`.github/workflows/ci.yaml` runs lint, tests on Python 3.11 to 3.13, and a
+container build with a health check on every pull request and push to `main`.
+Commit `uv.lock` so CI installs the same versions.
+
+## Licence
+
+Proprietary. See `LICENSE`.
